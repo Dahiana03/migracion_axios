@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { API_URL } from '../../config';
+import axiosClient from '../../lib/axiosClient';
 import useAuth from '../../hooks/useAuth';
 
 import styles from './AuthPage.module.css';
@@ -35,29 +35,18 @@ function Register() {
     setError('');
 
     try {
-      const res = await fetch(`${API_URL}/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: values.email.trim(),
-          password: values.password,
-          firstName: values.firstName.trim(),
-          lastName: values.lastName.trim(),
-          guestCartId: cartId ?? undefined,
-        }),
-      });
+      const res = await axiosClient.post('/auth/register', {
+      email: values.email.trim(),
+      password: values.password,
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      guestCartId: cartId ?? undefined,
+    });
+    login(res.data);
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.message ?? 'No se pudo crear la cuenta.');
-        return;
-      }
-
-      login(data);
       navigate('/', { replace: true });
-    } catch {
-      setError('No se pudo conectar con el servidor. Intenta de nuevo.');
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'No se pudo crear la cuenta.');
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,6 @@
 import { createContext, useState } from 'react';
 
-import { API_URL } from '../config';
+import axiosClient from '../lib/axiosClient';
 
 const AuthContext = createContext(null);
 const SESSION_KEY = 'session';
@@ -27,10 +27,7 @@ function AuthProvider({ children }) {
   const logout = async () => {
     if (session.token) {
       try {
-        await fetch(`${API_URL}/auth/logout`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${session.token}` },
-        });
+        await axiosClient.post('/auth/logout');
       } catch {
         // Si falla el logout en el backend, limpiamos la sesión local igualmente
       }

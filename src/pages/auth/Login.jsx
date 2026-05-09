@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-import { API_URL } from '../../config';
+import axiosClient from '../../lib/axiosClient';
 import useAuth from '../../hooks/useAuth';
 
 import styles from './AuthPage.module.css';
@@ -26,28 +26,17 @@ function Login() {
     setError('');
 
     try {
-      const res = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: values.email.trim(),
-          password: values.password,
-          guestCartId: cartId ?? undefined,
-        }),
-      });
+    const res = await axiosClient.post('/auth/login', {
+      email: values.email.trim(),
+      password: values.password,
+      guestCartId: cartId ?? undefined,
+    });
+    login(res.data); 
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.message ?? 'Credenciales inválidas.');
-        return;
-      }
-
-      login(data);
-      const from = location.state?.from ?? '/';
-      navigate(from, { replace: true });
-    } catch {
-      setError('No se pudo conectar con el servidor. Intenta de nuevo.');
+    const from = location.state?.from ?? '/';
+    navigate(from, { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Credenciales inválidas.');
     } finally {
       setLoading(false);
     }
