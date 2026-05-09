@@ -5,8 +5,8 @@ import AdminRoute from './components/guards/AdminRoute';
 import ProtectedRoute from './components/guards/ProtectedRoute';
 import Footer from './components/layout/Footer';
 import Header from './components/layout/Header';
-import { API_URL } from './config';
 import useAuth from './hooks/useAuth';
+import axiosClient from './lib/axiosClient';
 import OrderDetail from './pages/account/OrderDetail';
 import UserOrders from './pages/account/UserOrders';
 import UserProfile from './pages/account/UserProfile';
@@ -44,43 +44,33 @@ function App() {
   // Crea sesión guest cuando no hay token (usuario anónimo)
   useEffect(() => {
     if (token) return;
-    fetch(`${API_URL}/auth/guest-session`, { method: 'POST' })
-      .then((res) => res.json())
-      .then((data) => login(data))
-      .catch(() => {});
+    axiosClient
+    .post('/auth/guest-session')
+    .then((res) => login(res.data))
+    .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Recarga el carrito cuando el usuario se autentica
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/cart/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data.items)) {
-          setCartItems(data.items.map(mapCartItem));
-        }
-      })
-      .catch(() => {});
+    axiosClient
+    .get('/cart/me')
+    .then((res) => {
+    if (Array.isArray(res.data.items)) {
+      setCartItems(res.data.items.map(mapCartItem));
+    }
+  })
+  .catch(() => {});
   }, [token]);
 
   const handleAddToCart = async (product) => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/cart/items`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ productId: product.id, quantity: 1 }),
-      });
-      const data = await res.json();
-      if (res.ok && Array.isArray(data.items)) {
-        setCartItems(data.items.map(mapCartItem));
-      }
+    const res = await axiosClient.post('/cart/items', { productId: product.id, quantity: 1 });
+      if (Array.isArray(res.data.items)) {
+      setCartItems(res.data.items.map(mapCartItem));
+  }
     } catch {
       // Error de red — no actualiza el estado local
     }
@@ -89,18 +79,12 @@ function App() {
   const handleUpdateCartItemQuantity = async (productId, nextQuantity) => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/cart/items/${productId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ quantity: Math.max(1, nextQuantity) }),
-      });
-      const data = await res.json();
-      if (res.ok && Array.isArray(data.items)) {
-        setCartItems(data.items.map(mapCartItem));
-      }
+    const res = await axiosClient.patch(`/cart/items/${productId}`, {
+      quantity: Math.max(1, nextQuantity),
+    });
+    if (Array.isArray(res.data.items)) {
+      setCartItems(res.data.items.map(mapCartItem));
+    }
     } catch {
       // Error de red
     }
@@ -109,14 +93,10 @@ function App() {
   const handleRemoveCartItem = async (productId) => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/cart/items/${productId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (res.ok && Array.isArray(data.items)) {
-        setCartItems(data.items.map(mapCartItem));
-      }
+    const res = await axiosClient.delete(`/cart/items/${productId}`);
+    if (Array.isArray(res.data.items)) {
+      setCartItems(res.data.items.map(mapCartItem));
+    }
     } catch {
       // Error de red
     }
@@ -125,10 +105,7 @@ function App() {
   const handleClearCart = async () => {
     if (!token) return;
     try {
-      await fetch(`${API_URL}/cart/items`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await axiosClient.delete('/cart/items');
       setCartItems([]);
     } catch {
       // Error de red
