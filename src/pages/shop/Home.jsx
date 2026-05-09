@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { API_URL } from '../../config';
+import axiosClient from '../../lib/axiosClient';
 
 import homeStyles from './Home.module.css';
 
@@ -11,11 +11,11 @@ function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_URL}/products`)
-      .then((res) => res.json())
-      .then((data) => setProducts(Array.isArray(data) ? data : []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  axiosClient
+  .get('/products')
+  .then((res) => setProductsState(Array.isArray(res.data) ? res.data : []))
+  .catch(() => {})
+  .finally(() => setLoading(false));
   }, []);
 
   // Deriva categorías únicas agrupando por categoryId
